@@ -1,0 +1,1075 @@
+diff --git a/app/config/app.php b/app/config/app.php
+index 46e2a39..e2dd3f6 100755
+--- a/app/config/app.php
++++ b/app/config/app.php
+@@ -13,7 +13,7 @@ return array(
+ 	|
+ 	*/
+ 
+-	'debug' => true,
++	'debug' => (bool) getenv('APP_DEBUG'),
+ 
+ 	/*
+ 	|--------------------------------------------------------------------------
+@@ -78,7 +78,7 @@ return array(
+ 	|
+ 	*/
+ 
+-	'key' => 'PZXeKfcqOgfQBjz2Rqm4gHjr2MDBJ5LT',
++	'key' => getenv('APP_KEY'),
+ 
+ 	'cipher' => MCRYPT_RIJNDAEL_128,
+ 
+diff --git a/app/config/local/database.php b/app/config/local/database.php
+index 92cc199..d4f3214 100755
+--- a/app/config/local/database.php
++++ b/app/config/local/database.php
+@@ -25,7 +25,7 @@ return array(
+ 			'host'      => 'localhost',
+ 			'database'  => 'recharger',
+ 			'username'  => 'root',
+-			'password'  => '8881212',
++			'password'  => getenv('DB_PASSWORD') ?: '',
+ 			'charset'   => 'utf8',
+ 			'collation' => 'utf8_unicode_ci',
+ 			'prefix'    => '',
+@@ -36,7 +36,7 @@ return array(
+ 			'host'     => 'localhost',
+ 			'database' => 'homestead',
+ 			'username' => 'homestead',
+-			'password' => 'secret',
++			'password' => getenv('PGSQL_PASSWORD') ?: '',
+ 			'charset'  => 'utf8',
+ 			'prefix'   => '',
+ 			'schema'   => 'public',
+diff --git a/app/controllers/AccountController.php b/app/controllers/AccountController.php
+index 42d6d17..c74a423 100755
+--- a/app/controllers/AccountController.php
++++ b/app/controllers/AccountController.php
+@@ -35,9 +35,6 @@ class AccountController extends BaseController {
+ 			return Redirect::route('account-sign-in')
+ 				->with('global', 'Wrong Email or Wrong Password.');
+ 		}
+-
+-		return Redirect::route('account-sign-in')
+-			->with('global', 'There is a problem. Have you activated your account?');
+ 	}
+ 
+ 	/* Submitting the Create User form (POST) */
+diff --git a/app/controllers/LogController.php b/app/controllers/LogController.php
+index 749e2bb..e5eae72 100644
+--- a/app/controllers/LogController.php
++++ b/app/controllers/LogController.php
+@@ -27,8 +27,9 @@ class LogController extends \BaseController {
+ 			$logs[$i]['student_name'] = $student->first_name . ' ' . $student->last_name;
+ 
+ 			// change issue date and return date in human readable format
+-			$logs[$i]['issued_at'] = date('d-M', $logs[$i]['issued_at']);
+-			$logs[$i]['return_at'] = date('d-M', $logs[$i]['issued_at'] + 1209600);
++			$issued_at = $logs[$i]['issued_at'];
++			$logs[$i]['issued_at'] = date('d-M', $issued_at);
++			$logs[$i]['return_at'] = date('d-M', $issued_at + 1209600);
+ 
+ 		}
+ 
+diff --git a/app/views/account/create.blade.php b/app/views/account/create.blade.php
+index da932c4..706b083 100755
+--- a/app/views/account/create.blade.php
++++ b/app/views/account/create.blade.php
+@@ -13,7 +13,7 @@
+ 					<div class="module-body">
+ 						<div class="control-group">
+ 							<div class="controls row-fluid">
+-								<input class="span12" type="text" placeholder="Username" name="username" value="{{ Input::old('login') }}"> 
++								<input aria-label="Username" class="span12" type="text" placeholder="Username" name="username" value="{{ Input::old('login') }}"> 
+ 								@if($errors->has('login'))
+ 									{{ $errors->first('login')}}
+ 								@endif								
+@@ -21,7 +21,7 @@
+ 						</div>
+ 						<div class="control-group">
+ 							<div class="controls row-fluid">
+-								<input class="span12" type="password" name="password" placeholder="Password">
++								<input aria-label="Password" class="span12" type="password" name="password" placeholder="Password">
+ 								@if($errors->has('password'))
+ 									{{ $errors->first('password')}}
+ 								@endif
+@@ -29,7 +29,7 @@
+ 						</div>
+ 						<div class="control-group">
+ 							<div class="controls row-fluid">
+-								<input class="span12" type="password" name="password_again" placeholder="Confirm Password">
++								<input aria-label="Confirm Password" class="span12" type="password" name="password_again" placeholder="Confirm Password">
+ 								@if($errors->has('password_again'))
+ 									{{ $errors->first('password_again')}}
+ 								@endif
+diff --git a/app/views/account/index.blade.php b/app/views/account/index.blade.php
+index 91de3b0..ee89eba 100755
+--- a/app/views/account/index.blade.php
++++ b/app/views/account/index.blade.php
+@@ -8,17 +8,13 @@
+     <meta name="description" content="">
+     <meta name="keywords" content="">
+ 
+-    <link rel="shortcut icon" href="">
+-    <link rel="image_src" href="" />
+-    <link rel="canonical" href="" />
+-
+     <title>Automated Library Management System</title>
+ 
+     <link type="text/css" href="{{ Config::get('view.bootstrap.css') }}/bootstrap.min.css" rel="stylesheet">
+     <link type="text/css" href="{{ Config::get('view.bootstrap.css') }}/bootstrap-responsive.min.css" rel="stylesheet">
+     <link type="text/css" href="{{ Config::get('view.css') }}/theme.css" rel="stylesheet">
+     <link type="text/css" href="{{ Config::get('view.images') }}/icons/css/font-awesome.css" rel="stylesheet">
+-    <link type="text/css" href='http://fonts.googleapis.com/css?family=Open+Sans:400italic,600italic,400,600' rel='stylesheet'>
++    <link type="text/css" href='https://fonts.googleapis.com/css?family=Open+Sans:400italic,600italic,400,600' rel='stylesheet'>
+ 
+     @include('common.script_top')
+ 
+diff --git a/app/views/account/navigation_bottom.blade.php b/app/views/account/navigation_bottom.blade.php
+index e4f32bc..f3044b8 100755
+--- a/app/views/account/navigation_bottom.blade.php
++++ b/app/views/account/navigation_bottom.blade.php
+@@ -1,6 +1,6 @@
+ <div class="footer">
+ 	<div class="container">
+-		<b class="copyright">&copy; {{ date('Y') }} - Automated Library Management System </b> All rights reserved.
++		<strong class="copyright">&copy; {{ date('Y') }} - Automated Library Management System </strong> All rights reserved.
+ 		<br><a href="https://github.com/prabhakar267/library-management-system" target="_blank">Fork on Github</a>
+ 	</div>
+ </div>
+diff --git a/app/views/account/navigation_top.blade.php b/app/views/account/navigation_top.blade.php
+index d9e8413..759cd92 100755
+--- a/app/views/account/navigation_top.blade.php
++++ b/app/views/account/navigation_top.blade.php
+@@ -1,9 +1,9 @@
+ <div class="navbar navbar-fixed-top">
+ 	<div class="navbar-inner">
+ 		<div class="container">
+-			<a class="btn btn-navbar" data-toggle="collapse" data-target=".navbar-inverse-collapse">
+-				<i class="icon-reorder shaded"></i>
+-			</a>
++			<button type="button" class="btn btn-navbar" data-toggle="collapse" data-target=".navbar-inverse-collapse">
++				<span class="icon-reorder shaded" aria-hidden="true"></span>
++			</button>
+ 		  	<a class="brand" href="{{ URL::route('home') }}">ALMS</a>
+ 		</div>
+ 	</div>
+diff --git a/app/views/account/signin.blade.php b/app/views/account/signin.blade.php
+index 7f37829..0fd1287 100755
+--- a/app/views/account/signin.blade.php
++++ b/app/views/account/signin.blade.php
+@@ -13,7 +13,7 @@
+ 					<div class="module-body">
+ 						<div class="control-group">
+ 							<div class="controls row-fluid">
+-								<input class="span12" type="text" name="username" placeholder="Username" value="{{ Input::old('login') }}" autofocus>
++								<input aria-label="Username" class="span12" type="text" name="username" placeholder="Username" value="{{ Input::old('login') }}" autofocus>
+ 								@if($errors->has('user_login'))
+ 									{{ $errors->first('login')}}
+ 								@endif									
+@@ -21,7 +21,7 @@
+ 						</div>
+ 						<div class="control-group">
+ 							<div class="controls row-fluid">
+-								<input class="span12" type="password" name="password" placeholder="Password">
++								<input aria-label="Password" class="span12" type="password" name="password" placeholder="Password">
+ 								@if($errors->has('password'))
+ 									{{ $errors->first('password')}}
+ 								@endif									
+diff --git a/app/views/layout/index.blade.php b/app/views/layout/index.blade.php
+index ffb4dce..d7ecdac 100755
+--- a/app/views/layout/index.blade.php
++++ b/app/views/layout/index.blade.php
+@@ -8,17 +8,13 @@
+     <meta name="description" content="">
+     <meta name="keywords" content="">
+ 
+-    <link rel="shortcut icon" href="">
+-    <link rel="image_src" href="" />
+-    <link rel="canonical" href="" />
+-
+     <title>Automated Library Management System</title>
+ 
+     <link type="text/css" href="{{ Config::get('view.bootstrap.css') }}/bootstrap.min.css" rel="stylesheet">
+     <link type="text/css" href="{{ Config::get('view.bootstrap.css') }}/bootstrap-responsive.min.css" rel="stylesheet">
+     <link type="text/css" href="{{ Config::get('view.css') }}/theme.css" rel="stylesheet">
+     <link type="text/css" href="{{ Config::get('view.images') }}/icons/css/font-awesome.css" rel="stylesheet">
+-    <link type="text/css" href='http://fonts.googleapis.com/css?family=Open+Sans:400italic,600italic,400,600' rel='stylesheet'>
++    <link type="text/css" href='https://fonts.googleapis.com/css?family=Open+Sans:400italic,600italic,400,600' rel='stylesheet'>
+ 
+     @include('common.script_top')
+ 
+diff --git a/app/views/layout/template_footer.blade.php b/app/views/layout/template_footer.blade.php
+index bbacb48..42c189f 100755
+--- a/app/views/layout/template_footer.blade.php
++++ b/app/views/layout/template_footer.blade.php
+@@ -1,5 +1,5 @@
+ <div class="footer">
+ 	<div class="container">
+-		<b class="copyright">&copy; {{ date('Y') }} - Automated Library Management System </b> All rights reserved.
++		<strong class="copyright">&copy; {{ date('Y') }} - Automated Library Management System </strong> All rights reserved.
+ 	</div>
+ </div>
+diff --git a/app/views/layout/template_leftbar.blade.php b/app/views/layout/template_leftbar.blade.php
+index 19e1696..d365f78 100755
+--- a/app/views/layout/template_leftbar.blade.php
++++ b/app/views/layout/template_leftbar.blade.php
+@@ -3,43 +3,43 @@
+         <ul class="widget widget-menu unstyled">
+             <li>
+                 <a href="{{ URL::route('home') }}">
+-                    <i class="menu-icon icon-home"></i>Home
++                    <span class="menu-icon icon-home" aria-hidden="true"></span>Home
+                 </a>
+             </li>
+             <li>
+                 <a href="{{ URL::route('students-for-approval') }}">
+-                    <i class="menu-icon icon-filter"></i>Students for approval
++                    <span class="menu-icon icon-filter" aria-hidden="true"></span>Students for approval
+                 </a>
+             </li>
+             <li>
+                 <a href="{{ URL::route('registered-students') }}">
+-                    <i class="menu-icon icon-group"></i>All Students Registered
++                    <span class="menu-icon icon-group" aria-hidden="true"></span>All Students Registered
+                 </a>
+             </li>
+             <li>
+                 <a href="{{ URL::route('all-books') }}">
+-                    <i class="menu-icon icon-th-list"></i>All Books in Library
++                    <span class="menu-icon icon-th-list" aria-hidden="true"></span>All Books in Library
+                 </a>
+             </li>
+             <li>
+                 <a href="{{ URL::route('add-books') }}">
+-                    <i class="menu-icon icon-folder-open-alt"></i>Add Books
++                    <span class="menu-icon icon-folder-open-alt" aria-hidden="true"></span>Add Books
+                 </a>
+             </li>
+             <li>
+                 <a href="{{ URL::route('issue-return') }}">
+-                    <i class="menu-icon icon-signout"></i>Issue / Return Books
++                    <span class="menu-icon icon-signout" aria-hidden="true"></span>Issue / Return Books
+                 </a>
+             </li>
+             <li>
+                 <a href="{{ URL::route('currently-issued') }}">
+-                    <i class="menu-icon icon-list-ul"></i>View all books currently issued
++                    <span class="menu-icon icon-list-ul" aria-hidden="true"></span>View all books currently issued
+                 </a>
+             </li>
+         </ul>
+         
+         <ul class="widget widget-menu unstyled">
+-            <li><a href="{{ URL::route('account-sign-out') }}"><i class="menu-icon icon-wrench"></i>Logout </a></li>
++            <li><a href="{{ URL::route('account-sign-out') }}"><span class="menu-icon icon-wrench" aria-hidden="true"></span>Logout </a></li>
+         </ul>
+     </div>
+ </div>
+\ No newline at end of file
+diff --git a/app/views/layout/template_navbar.blade.php b/app/views/layout/template_navbar.blade.php
+index 6cd0595..14cb1cf 100755
+--- a/app/views/layout/template_navbar.blade.php
++++ b/app/views/layout/template_navbar.blade.php
+@@ -1,14 +1,14 @@
+ <div class="navbar navbar-fixed-top">
+     <div class="navbar-inner">
+         <div class="container">
+-            <a class="btn btn-navbar" data-toggle="collapse" data-target=".navbar-inverse-collapse">
+-                <i class="icon-reorder shaded"></i></a>
++            <button type="button" class="btn btn-navbar" data-toggle="collapse" data-target=".navbar-inverse-collapse">
++                <span class="icon-reorder shaded" aria-hidden="true"></span></button>
+                 <a class="brand" href="{{ URL::route('home') }}">ALMS</a>
+             <div class="nav-collapse collapse navbar-inverse-collapse">
+                 <ul class="nav pull-right">
+                     <li class="nav-user dropdown"><a href="#" class="dropdown-toggle" data-toggle="dropdown">
+-                        <img src="{{ Config::get('view.images') }}/user.png" class="nav-avatar" />
+-                        <b class="caret"></b></a>
++                        <img src="{{ Config::get('view.images') }}/user.png" class="nav-avatar" alt="User menu" />
++                        <span class="caret"></span></a>
+                         <ul class="dropdown-menu">
+                             <li><a href="https://github.com/prabhakar267/library-management-system" target="_blank">Fork on Github</a></li>
+                             <li class="divider"></li>
+diff --git a/app/views/panel/addbook.blade.php b/app/views/panel/addbook.blade.php
+index d4e6b5e..10ab9c5 100755
+--- a/app/views/panel/addbook.blade.php
++++ b/app/views/panel/addbook.blade.php
+@@ -12,30 +12,30 @@
+         <div class="module-body">
+             <form class="form-horizontal row-fluid">
+                 <div class="control-group">
+-                    <label class="control-label">Title Of Book</label>
++                    <label class="control-label" for="panel-addbook-field-1">Title Of Book</label>
+                     <div class="controls">
+-                        <input type="text" data-form-field="title" placeholder="Enter the title of the book here..." class="span8">
++                        <input id="panel-addbook-field-1" type="text" data-form-field="title" placeholder="Enter the title of the book here..." class="span8">
+                     </div>
+                 </div>
+ 
+                 <div class="control-group">
+-                    <label class="control-label">Author Name</label>
++                    <label class="control-label" for="panel-addbook-field-2">Author Name</label>
+                     <div class="controls">
+-                        <input type="text" data-form-field="author" placeholder="Enter the name of author for the book here..." class="span8">
++                        <input id="panel-addbook-field-2" type="text" data-form-field="author" placeholder="Enter the name of author for the book here..." class="span8">
+                     </div>
+                 </div>
+ 
+                 <div class="control-group">
+-                    <label class="control-label" for="basicinput">Description of Book</label>
++                    <label class="control-label" for="panel-addbook-field-3">Description of Book</label>
+                     <div class="controls">
+-                        <textarea class="span8" data-form-field="description" rows="5" placeholder="Enter few lines about the book here"></textarea>
++                        <textarea id="panel-addbook-field-3" class="span8" data-form-field="description" rows="5" placeholder="Enter few lines about the book here"></textarea>
+                     </div>
+                 </div>
+ 
+                 <div class="control-group">
+-                    <label class="control-label" for="basicinput">Category</label>
++                    <label class="control-label" for="panel-addbook-field-4">Category</label>
+                     <div class="controls">
+-                        <select tabindex="1" data-form-field="category" data-placeholder="Select category.." class="span8">
++                        <select id="panel-addbook-field-4" tabindex="1" data-form-field="category" data-placeholder="Select category.." class="span8">
+                             @foreach($categories_list as $category)
+                                 <option value="{{ $category->id }}">{{ $category->category }}</option>
+                             @endforeach
+@@ -44,9 +44,9 @@
+                 </div>
+ 
+                 <div class="control-group">
+-                    <label class="control-label">Number of issues</label>
++                    <label class="control-label" for="panel-addbook-field-5">Number of issues</label>
+                     <div class="controls">
+-                        <input type="number" data-form-field="number" placeholder="How many issues are there?" class="span8">
++                        <input id="panel-addbook-field-5" type="number" data-form-field="number" placeholder="How many issues are there?" class="span8">
+                     </div>
+                 </div>
+                 <div class="control-group">
+diff --git a/app/views/panel/allbook.blade.php b/app/views/panel/allbook.blade.php
+index 83d446f..96b8af2 100755
+--- a/app/views/panel/allbook.blade.php
++++ b/app/views/panel/allbook.blade.php
+@@ -16,7 +16,7 @@
+                 <small>table class="table table-striped table-bordered table-condensed"</small>
+             </p> -->
+             <div class="controls">
+-                <select class="" id="category_fill">
++                <select aria-label="category fill" class="" id="category_fill">
+                     @foreach($categories_list as $category)
+                         <option value="{{ $category->id }}">{{ $category->category }}</option>
+                     @endforeach
+diff --git a/app/views/panel/approval.blade.php b/app/views/panel/approval.blade.php
+index 11ac939..49efeae 100644
+--- a/app/views/panel/approval.blade.php
++++ b/app/views/panel/approval.blade.php
+@@ -11,18 +11,18 @@
+         </div>
+         <div class="module-body">
+             <div class="controls">
+-                <select class="span3" id="branch_select">
++                <select aria-label="branch select" class="span3" id="branch_select">
+                     @foreach($branch_list as $branch)
+                         <option value="{{ $branch->id }}">{{ $branch->branch }}</option>
+                     @endforeach
+                 </select>
+-                <select class="span3" id="category_select">
++                <select aria-label="category select" class="span3" id="category_select">
+                     <option value="0">All Categories</option>
+                     @foreach($student_categories_list as $student_category)
+                         <option value="{{ $student_category->cat_id }}">{{ $student_category->category }}</option>
+                     @endforeach
+                 </select>
+-                <select class="span3" id="year_select">
++                <select aria-label="year select" class="span3" id="year_select">
+                     <option value="0">All Years</option>
+                     <option>2015</option>
+                     <option>2014</option>
+diff --git a/app/views/panel/index.blade.php b/app/views/panel/index.blade.php
+index 3dc5e7f..a4c8d9c 100755
+--- a/app/views/panel/index.blade.php
++++ b/app/views/panel/index.blade.php
+@@ -5,24 +5,24 @@
+     <div class="btn-controls">
+         <div class="btn-box-row row-fluid">
+             <button class="btn-box span12">
+-                <b>Automated Library Management System</b>
++                <strong>Automated Library Management System</strong>
+             </button>
+         </div>
+ 
+         <div class="btn-box-row row-fluid">
+             <button class="btn-box big span4 homepage-form-box" id="findbookbox">
+-                <i class="icon-list"></i>
+-                <b>Find Book</b>
++                <span class="icon-list" aria-hidden="true"></span>
++                <strong>Find Book</strong>
+             </button>
+ 
+             <button class="btn-box big span4 homepage-form-box" id="findissuebox">
+-                <i class="icon-book"></i>
+-                <b>Find Book Issue</b>
++                <span class="icon-book" aria-hidden="true"></span>
++                <strong>Find Book Issue</strong>
+             </button>
+ 
+             <button class="btn-box big span4 homepage-form-box" id="findstudentbox">
+-                <i class="icon-user"></i>
+-                <b>Find Student</b>
++                <span class="icon-user" aria-hidden="true"></span>
++                <strong>Find Student</strong>
+             </button>
+         </div>
+ 
+@@ -31,13 +31,13 @@
+                 <div class="module-body">
+                     <form class="form-horizontal row-fluid" id="findbookform">
+                         <div class="control-group">
+-                            <label class="control-label">Name or author<br>of the book</label>
++                            <label class="control-label" for="panel-index-field-1">Name or author<br>of the book</label>
+                             <div class="controls">
+                                 <div class="span9">
+-                                    <textarea class="span12" rows="2"></textarea>
++                                    <textarea id="panel-index-field-1" class="span12" rows="2"></textarea>
+                                 </div>
+                                 <div class="span3">
+-                                    <a class="btn homepage-form-submit">Submit</a>
++                                    <button type="button" class="btn homepage-form-submit">Submit</button>
+                                 </div>
+                             </div>
+                         </div>
+@@ -63,30 +63,30 @@
+                 <div class="module-body">
+                     <form class="form-horizontal row-fluid" id="findissueform">
+                         <div class="control-group">
+-                            <label class="control-label">Enter Book ID</label>
++                            <label class="control-label" for="panel-index-field-2">Enter Book ID</label>
+                             <div class="controls">
+-                                <input type="number" placeholder="" class="span9">
+-                                <a class="btn homepage-form-submit">Submit</a>
++                                <input id="panel-index-field-2" type="number" placeholder="" class="span9">
++                                <button type="button" class="btn homepage-form-submit">Submit</button>
+                             </div>
+                         </div>
+                     </form>
+                 </div>
+-                <div class="module-body" id="module-body-results"></div>
++                <div class="module-body module-body-results"></div>
+             </div>
+ 
+             <div class="module" style="display: none;">
+                 <div class="module-body">
+                     <form class="form-horizontal row-fluid" id="findstudentform">
+                         <div class="control-group">
+-                            <label class="control-label">Enter Student ID</label>
++                            <label class="control-label" for="panel-index-field-3">Enter Student ID</label>
+                             <div class="controls">
+-                                <input type="text" placeholder="" class="span9">
+-                                <a class="btn homepage-form-submit">Submit</a>
++                                <input id="panel-index-field-3" type="text" placeholder="" class="span9">
++                                <button type="button" class="btn homepage-form-submit">Submit</button>
+                             </div>
+                         </div>
+                     </form>
+                 </div>
+-                <div class="module-body" id="module-body-results"></div>
++                <div class="module-body module-body-results"></div>
+             </div>
+         </div>
+     </div>
+diff --git a/app/views/panel/issue-return.blade.php b/app/views/panel/issue-return.blade.php
+index 3d2e045..aa8ded1 100644
+--- a/app/views/panel/issue-return.blade.php
++++ b/app/views/panel/issue-return.blade.php
+@@ -12,16 +12,16 @@
+         <div class="module-body">
+             <form class="form-horizontal row-fluid">
+                 <div class="control-group">
+-                    <label class="control-label">Student ID</label>
++                    <label class="control-label" for="panel-issue-return-field-1">Student ID</label>
+                     <div class="controls">
+-                        <input type="number" data-form-field="student-issue-id" placeholder="Enter the student code here" class="span8">
++                        <input id="panel-issue-return-field-1" type="number" data-form-field="student-issue-id" placeholder="Enter the student code here" class="span8">
+                     </div>
+                 </div>
+ 
+                 <div class="control-group">
+-                    <label class="control-label">Book ID</label>
++                    <label class="control-label" for="panel-issue-return-field-2">Book ID</label>
+                     <div class="controls">
+-                        <input type="number" data-form-field="book-issue-id" placeholder="Enter the book code here" class="span8">
++                        <input id="panel-issue-return-field-2" type="number" data-form-field="book-issue-id" placeholder="Enter the book code here" class="span8">
+                     </div>
+                 </div>
+ 
+@@ -41,9 +41,9 @@
+         <div class="module-body">
+             <form class="form-horizontal row-fluid">
+                 <div class="control-group">
+-                    <label class="control-label">Book ID</label>
++                    <label class="control-label" for="panel-issue-return-field-3">Book ID</label>
+                     <div class="controls">
+-                        <input type="number" data-form-field="book-issue-id" placeholder="Enter the book code here" class="span8">
++                        <input id="panel-issue-return-field-3" type="number" data-form-field="book-issue-id" placeholder="Enter the book code here" class="span8">
+                     </div>
+                 </div>
+ 
+diff --git a/app/views/panel/students.blade.php b/app/views/panel/students.blade.php
+index 4c24db0..87f665c 100755
+--- a/app/views/panel/students.blade.php
++++ b/app/views/panel/students.blade.php
+@@ -11,18 +11,18 @@
+         </div>
+         <div class="module-body">
+             <div class="controls">
+-                <select class="span3" id="branch_select">
++                <select aria-label="branch select" class="span3" id="branch_select">
+                     @foreach($branch_list as $branch)
+                         <option value="{{ $branch->id }}">{{ $branch->branch }}</option>
+                     @endforeach
+                 </select>
+-                <select class="span3" id="category_select">
++                <select aria-label="category select" class="span3" id="category_select">
+                     <option value="0">All Categories</option>
+                     @foreach($student_categories_list as $student_category)
+                         <option value="{{ $student_category->cat_id }}">{{ $student_category->category }}</option>
+                     @endforeach
+                 </select>
+-                <select class="span3" id="year_select">
++                <select aria-label="year select" class="span3" id="year_select">
+                     <option value="0">All Years</option>
+                     <option>2015</option>
+                     <option>2014</option>
+diff --git a/app/views/public/book-search.blade.php b/app/views/public/book-search.blade.php
+index 8588222..3e68831 100644
+--- a/app/views/public/book-search.blade.php
++++ b/app/views/public/book-search.blade.php
+@@ -12,15 +12,15 @@
+ 				<div class="module-body">
+ 					<form class="form-horizontal row-fluid">
+ 						<div class="control-group">
+-							<label class="control-label">Name or author<br>of the book</label>
++							<label class="control-label" for="public-book-search-field-1">Name or author<br>of the book</label>
+ 							<div class="controls">
+-								<textarea class="span12" rows="2"></textarea>
++								<textarea id="public-book-search-field-1" class="span12" rows="2"></textarea>
+ 							</div>
+ 						</div>
+ 
+ 						<div class="control-group">
+ 							<div class="controls" id="search_book_button">
+-								<a class="btn btn-default">Search Book</a>
++								<button type="button" class="btn btn-default">Search Book</button>
+ 							</div>
+ 						</div>
+ 					</form>
+diff --git a/app/views/public/registration.blade.php b/app/views/public/registration.blade.php
+index 3fb86a9..ac6c599 100644
+--- a/app/views/public/registration.blade.php
++++ b/app/views/public/registration.blade.php
+@@ -13,8 +13,8 @@
+ 					<div class="module-body">
+ 						<div class="control-group">
+ 							<div class="controls row-fluid">
+-								<input class="span6" type="text" placeholder="First Name" name="first" value="{{ Input::old('first') }}" /> 
+-								<input class="span6" type="text" placeholder="Last Name" name="last" value="{{ Input::old('last') }}" /> 
++								<input aria-label="First Name" class="span6" type="text" placeholder="First Name" name="first" value="{{ Input::old('first') }}" /> 
++								<input aria-label="Last Name" class="span6" type="text" placeholder="Last Name" name="last" value="{{ Input::old('last') }}" /> 
+ 								
+ 								@if($errors->has('first'))
+ 									{{ $errors->first('first')}}
+@@ -26,13 +26,13 @@
+ 						</div>
+ 						<div class="control-group">
+ 							<div class="controls row-fluid">
+-								<input class="span4" type="number" placeholder="Roll number" name="rollnumber" value="{{ Input::old('rollnumber') }}" /> 								
+-								<select class="span4" style="margin-bottom: 0;" name="branch">
++								<input aria-label="Roll number" class="span4" type="number" placeholder="Roll number" name="rollnumber" value="{{ Input::old('rollnumber') }}" /> 								
++								<select aria-label="branch" class="span4" style="margin-bottom: 0;" name="branch">
+ 									@foreach($branch_list as $branch)
+ 				                        <option value="{{ $branch->id }}">{{ $branch->branch }}</option>
+ 				                    @endforeach
+ 								</select>
+-								<input class="span4" type="number" placeholder="Year" name="year" value="{{ Input::old('year') }}" /> 
++								<input aria-label="Year" class="span4" type="number" placeholder="Year" name="year" value="{{ Input::old('year') }}" /> 
+ 
+ 								@if($errors->has('rollnumber'))
+ 									{{ $errors->first('rollnumber')}}
+@@ -48,8 +48,8 @@
+ 						</div>
+ 						<div class="control-group">
+ 							<div class="controls row-fluid">
+-								<input class="span8" type="email" placeholder="Email ID" name="email" value="{{ Input::old('email') }}" /> 
+-								<select class="span4" style="margin-bottom: 0;" name="category">
++								<input aria-label="Email ID" class="span8" type="email" placeholder="Email ID" name="email" value="{{ Input::old('email') }}" /> 
++								<select aria-label="category" class="span4" style="margin-bottom: 0;" name="category">
+ 									@foreach($student_categories_list as $student_category)
+ 				                        <option value="{{ $student_category->cat_id }}">{{ $student_category->category }}</option>
+ 				                    @endforeach
+diff --git a/app/views/underscore/alert_box.blade.php b/app/views/underscore/alert_box.blade.php
+index 62f8703..1312d24 100755
+--- a/app/views/underscore/alert_box.blade.php
++++ b/app/views/underscore/alert_box.blade.php
+@@ -1,4 +1,4 @@
+-<div class="alert alert-<%= obj.type %> alert-dismissable center-block">
++<div class="alert alert-<%- obj.type %> alert-dismissable center-block">
+     <button type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>    
+-    <%= obj.message %>
++    <%- obj.message %>
+ </div>
+\ No newline at end of file
+diff --git a/app/views/underscore/all_logs_display.blade.php b/app/views/underscore/all_logs_display.blade.php
+index 777b4dc..05fd53c 100644
+--- a/app/views/underscore/all_logs_display.blade.php
++++ b/app/views/underscore/all_logs_display.blade.php
+@@ -1,9 +1,9 @@
+ <tr>
+-	<td><%= obj.id %></td>
+-	<td><%= obj.book_issue_id %></td>
+-	<td><%= obj.book_name %></td>
+-	<td><%= obj.student_id %></td>
+-	<td><%= obj.student_name %></td>
+-	<td><%= obj.issued_at %></td>
+-	<td><%= obj.return_at %></td>
++	<td><%- obj.id %></td>
++	<td><%- obj.book_issue_id %></td>
++	<td><%- obj.book_name %></td>
++	<td><%- obj.student_id %></td>
++	<td><%- obj.student_name %></td>
++	<td><%- obj.issued_at %></td>
++	<td><%- obj.return_at %></td>
+ </tr>
+\ No newline at end of file
+diff --git a/app/views/underscore/allbooks_show.blade.php b/app/views/underscore/allbooks_show.blade.php
+index 310025a..742a6d1 100755
+--- a/app/views/underscore/allbooks_show.blade.php
++++ b/app/views/underscore/allbooks_show.blade.php
+@@ -1,19 +1,19 @@
+ <tr>
+-	<td><%= obj.book_id %></td>
+-	<td><%= obj.title %></td>
+-	<td><%= obj.author %></td>
+-	<td><%= obj.description %></td>
++	<td><%- obj.book_id %></td>
++	<td><%- obj.title %></td>
++	<td><%- obj.author %></td>
++	<td><%- obj.description %></td>
+ 	<td>
+ 		<%
+ 			for(var i=0; i<categories_list.length; i++){
+ 				if(obj.category_id == categories_list[i].id){
+ 		%>
+-					<%= categories_list[i].category %>
++					<%- categories_list[i].category %>
+ 		<%
+ 				}
+ 			}
+ 		%>
+ 	</td>
+-	<td><a class="btn btn-success"><%= obj.avaliable %></a></td>
+-	<td><a class="btn btn-inverse"><%= obj.total_books %></a></td>
++	<td><button type="button" class="btn btn-success"><%- obj.avaliable %></button></td>
++	<td><button type="button" class="btn btn-inverse"><%- obj.total_books %></button></td>
+ </tr>
+\ No newline at end of file
+diff --git a/app/views/underscore/allstudents_show.blade.php b/app/views/underscore/allstudents_show.blade.php
+index c061e27..157e2e5 100755
+--- a/app/views/underscore/allstudents_show.blade.php
++++ b/app/views/underscore/allstudents_show.blade.php
+@@ -25,13 +25,13 @@ student_year = student_year.trim().substring(2,4);
+  */
+ %>
+ 
+-<tr data-student-id="<%= obj.student_id %>">
+-	<td><%= obj.student_id %></td>
+-	<td><%= obj.first_name %></td>
+-	<td><%= obj.last_name %></td>
+-	<td><%= obj.roll_num %>/<%= student_branch %>/<%= student_year %></td>
+-	<td><%= student_branch %></td>
+-	<td><%= student_category %></td>
+-	<td><%= obj.email_id %></td>
+-	<td><%= obj.books_issued %></td>
++<tr data-student-id="<%- obj.student_id %>">
++	<td><%- obj.student_id %></td>
++	<td><%- obj.first_name %></td>
++	<td><%- obj.last_name %></td>
++	<td><%- obj.roll_num %>/<%- student_branch %>/<%- student_year %></td>
++	<td><%- student_branch %></td>
++	<td><%- student_category %></td>
++	<td><%- obj.email_id %></td>
++	<td><%- obj.books_issued %></td>
+ </tr>
+\ No newline at end of file
+diff --git a/app/views/underscore/approvalstudents_show.blade.php b/app/views/underscore/approvalstudents_show.blade.php
+index e8d0dd7..baeac61 100644
+--- a/app/views/underscore/approvalstudents_show.blade.php
++++ b/app/views/underscore/approvalstudents_show.blade.php
+@@ -24,15 +24,15 @@ student_year = student_year.trim().substring(2,4);
+  */
+ %>
+ 
+-<tr data-student-id="<%= obj.student_id %>">
+-	<td><%= obj.student_id %></td>
+-	<td><%= obj.first_name %></td>
+-	<td><%= obj.last_name %></td>
+-	<td><%= obj.roll_num %>/<%= student_branch %>/<%= student_year %></td>
+-	<td><%= student_branch %></td>
+-	<td><%= student_category %></td>
++<tr data-student-id="<%- obj.student_id %>">
++	<td><%- obj.student_id %></td>
++	<td><%- obj.first_name %></td>
++	<td><%- obj.last_name %></td>
++	<td><%- obj.roll_num %>/<%- student_branch %>/<%- student_year %></td>
++	<td><%- student_branch %></td>
++	<td><%- student_category %></td>
+ 	<td>
+-		<a class="btn btn-success student-status" data-status="1">Approve</a>
+-		<a class="btn btn-danger student-status" data-status="0">Reject</a>
++		<button type="button" class="btn btn-success student-status" data-status="1">Approve</button>
++		<button type="button" class="btn btn-danger student-status" data-status="0">Reject</button>
+ 	</td>
+ </tr>
+\ No newline at end of file
+diff --git a/app/views/underscore/search_book.blade.php b/app/views/underscore/search_book.blade.php
+index 7669bd2..fab55af 100644
+--- a/app/views/underscore/search_book.blade.php
++++ b/app/views/underscore/search_book.blade.php
+@@ -1,13 +1,13 @@
+ <tr>
+-	<td><%= obj.book_id %></td>
+-	<td><%= obj.title %></td>
+-	<td><%= obj.author %></td>
+-	<td><%= obj.description %></td>
++	<td><%- obj.book_id %></td>
++	<td><%- obj.title %></td>
++	<td><%- obj.author %></td>
++	<td><%- obj.description %></td>
+ 	<td><%
+ 		for(var i=0; i<categories_list.length; i++){
+ 			if(obj.category_id == categories_list[i].id){
+ 		%>
+-			<%= categories_list[i].category %>
++			<%- categories_list[i].category %>
+ 		<%
+ 			}
+ 		}
+diff --git a/app/views/underscore/search_issue.blade.php b/app/views/underscore/search_issue.blade.php
+index c49601c..363e365 100644
+--- a/app/views/underscore/search_issue.blade.php
++++ b/app/views/underscore/search_issue.blade.php
+@@ -1,30 +1,30 @@
+-<div class="alert-success"><center>Book Details</center></div>
++<div class="alert-success text-center">Book Details</div>
+ <dl class="dl-horizontal">
+     <dt>Book Name</dt>
+-    <dd><%= obj.book_name %></dd>
++    <dd><%- obj.book_name %></dd>
+     <dt>Author</dt>
+-    <dd><%= obj.author %></dd>
++    <dd><%- obj.author %></dd>
+     <dt>Book Category</dt>
+-    <dd><%= obj.category %></dd>
++    <dd><%- obj.category %></dd>
+     <dt>Available Status</dt>
+-    <dd><%= obj.available_status %></dd>
++    <dd><%- obj.available_status %></dd>
+     <dt>Date of addition</dt>
+-    <dd><%= obj.updated_at %></dd>
++    <dd><%- obj.updated_at %></dd>
+ </dl>
+ 
+ <%
+     if(obj.hasOwnProperty('student')){
+ %>
+-<div class="alert-success"><center>Student Details</center></div>
++<div class="alert-success text-center">Student Details</div>
+ <dl class="dl-horizontal">
+     <dt>Student ID</dt>
+-    <dd><%= obj.student.student_id %></dd>
++    <dd><%- obj.student.student_id %></dd>
+     <dt>Student Name</dt>
+-    <dd><%= obj.student.first_name %> <%= obj.student.last_name %></dd>
++    <dd><%- obj.student.first_name %> <%- obj.student.last_name %></dd>
+     <dt>Student Category</dt>
+-    <dd><%= obj.student.category %></dd>
++    <dd><%- obj.student.category %></dd>
+     <dt>Roll Number</dt>
+-    <dd><%= obj.student.roll_num %></dd>
++    <dd><%- obj.student.roll_num %></dd>
+ </dl>
+ <%
+     }
+diff --git a/app/views/underscore/search_student.blade.php b/app/views/underscore/search_student.blade.php
+index df866ae..acd0ac3 100644
+--- a/app/views/underscore/search_student.blade.php
++++ b/app/views/underscore/search_student.blade.php
+@@ -1,12 +1,11 @@
+-<div class="alert-success"><center>Student Details</center></div>
++<div class="alert-success text-center">Student Details</div>
+ <dl class="dl-horizontal">
+ <%
+     var flag = false;
+     if(obj.hasOwnProperty('approved')){
+         flag = true;
+ %>
+-    <dt></dt>
+-    <dd><strong><p class="text-error">Not Approved</p></strong></dd>
++    <dd><strong class="text-error">Not Approved</strong></dd>
+ <%
+     }
+ %>
+@@ -14,27 +13,26 @@
+     if(obj.hasOwnProperty('rejected')){
+         flag = true;
+ %>
+-    <dt></dt>
+-    <dd><strong><p class="text-error">Rejected</p></strong></dd>
++    <dd><strong class="text-error">Rejected</strong></dd>
+ <%
+     }
+ %>
+     <dt>Student ID</dt>
+-    <dd><%= obj.student_id %></dd>
++    <dd><%- obj.student_id %></dd>
+     <dt>Name of Student</dt>
+-    <dd><%= obj.first_name %> <%= obj.last_name %></dd>
++    <dd><%- obj.first_name %> <%- obj.last_name %></dd>
+     <dt>Student Category</dt>
+-    <dd><%= obj.category %></dd>
++    <dd><%- obj.category %></dd>
+     <dt>Email ID</dt>
+-    <dd><%= obj.email_id %></dd>
++    <dd><%- obj.email_id %></dd>
+     <dt>Roll Number</dt>
+-    <dd><%= obj.roll_num %>/<%= obj.branch %>/<%= obj.year %></dd>
++    <dd><%- obj.roll_num %>/<%- obj.branch %>/<%- obj.year %></dd>
+ 
+     <%
+         if(!flag){
+     %>
+         <dt>Number of Books Issued</dt>
+-        <dd><%= obj.books_issued %></dd>
++        <dd><%- obj.books_issued %></dd>
+     <%
+         }
+     %>
+@@ -45,18 +43,18 @@
+         if(obj.issued_books.length > 0){
+ %>
+ 
+-<div class="alert-success"><center>Issued Books' Details</center></div>
++<div class="alert-success text-center">Issued Books' Details</div>
+ 
+ <%
+             for(var book in obj.issued_books){
+ %>
+ <dl class="dl-horizontal">
+     <dt>Issue ID</dt>
+-    <dd><%= obj.issued_books[book].book_issue_id %></dd>
++    <dd><%- obj.issued_books[book].book_issue_id %></dd>
+     <dt>Name of Book</dt>
+-    <dd><%= obj.issued_books[book].name %></dd>
++    <dd><%- obj.issued_books[book].name %></dd>
+     <dt>Issued On</dt>
+-    <dd><%= obj.issued_books[book].issued_at %></dd>
++    <dd><%- obj.issued_books[book].issued_at %></dd>
+ </dl>
+ <%
+             }
+diff --git a/public/static/css/theme.css b/public/static/css/theme.css
+index 0fe61bf..471537a 100755
+--- a/public/static/css/theme.css
++++ b/public/static/css/theme.css
+@@ -356,17 +356,17 @@ box-shadow: 0 1px 1px rgba(0,0,0,.05);
+ 	padding: 25px 0;
+ 	margin: 0 0 30px
+ }
+-.btn-box i, .btn-box b {
++.btn-box [class*="icon-"], .btn-box strong {
+ 	display: block
+ }
+-.btn-box b {
++.btn-box strong {
+ 	color: #444;
+ 	font-size: 20px;
+ 	font-weight:normal;
+ 	margin-top: 5px;
+ 	text-shadow: 0 1px 0 #fff
+ }
+-.btn-box i {
++.btn-box [class*="icon-"] {
+ 	font-size: 36px;
+ 	line-height: 36px;
+ 	height: 36px;
+@@ -375,23 +375,23 @@ box-shadow: 0 1px 1px rgba(0,0,0,.05);
+ -moz-transition: all .2s ease-in-out;
+ transition: all .2s ease-in-out;
+ }
+-.btn-box.big b {
++.btn-box.big strong {
+ 	margin-top: 10px
+ }
+-.btn-box.big i {
++.btn-box.big [class*="icon-"] {
+ 	font-size: 48px;
+ 	line-height: 48px;
+ 	height: 48px
+ }
+-.btn-box.small b {
++.btn-box.small strong {
+ 	font-size: 11px
+ }
+-.btn-box.small i {
++.btn-box.small [class*="icon-"] {
+ 	font-size: 24px;
+ 	line-height: 24px;
+ 	height: 24px
+ }
+-.btn-box:hover i {
++.btn-box:hover [class*="icon-"] {
+ 	color: rgba(0,0,0,0.4);
+ 	
+ }
+@@ -411,11 +411,11 @@ transition: all .2s ease-in-out;
+ 	-moz-border-radius-bottomright: 3px;
+ 	border-bottom-right-radius: 3px
+ }
+-.btn-group.shaded-icon>.btn>i {
++.btn-group.shaded-icon>.btn>[class*="icon-"] {
+ 	color: rgba(0,0,0,0.3);
+ 	text-shadow: 0 0 1px #eee, 0 0 0 #000, 0 0 1px #fff
+ }
+-.btn-group.shaded-icon>.btn:hover>i {
++.btn-group.shaded-icon>.btn:hover>[class*="icon-"] {
+ 	color: rgba(0,0,0,0.4);
+ 	text-shadow: 0 0 1px #ccc, 0 0 0 #000, 0 0 1px #fff
+ }
+@@ -1113,7 +1113,7 @@ border-top-left-radius: 3px;
+ 	padding: 0
+ }
+ .stream.new-update a, .stream.load-more a {
+-	background: #background: #f7f7f7;;
++	background: #f7f7f7;
+ 	
+ 	color: #555;
+ 	font-weight: 600;
+diff --git a/public/static/custom/js/script.addbook.js b/public/static/custom/js/script.addbook.js
+index fef1711..b2e5de6 100755
+--- a/public/static/custom/js/script.addbook.js
++++ b/public/static/custom/js/script.addbook.js
+@@ -67,7 +67,7 @@ $(document).ready(function(){
+                     module_body.prepend(templates.alert_box( {type: 'success', message: data} ));
+                 },
+                 error: function(xhr,status,error){
+-                    var err = eval("(" + xhr.responseText + ")");
++                    var err = JSON.parse(xhr.responseText);
+                     module_body.prepend(templates.alert_box( {type: 'danger', message: err.error.message} ));
+                 },
+                 beforeSend: function() {
+diff --git a/public/static/custom/js/script.mainpage.js b/public/static/custom/js/script.mainpage.js
+index d2e9fc8..e7e1652 100644
+--- a/public/static/custom/js/script.mainpage.js
++++ b/public/static/custom/js/script.mainpage.js
+@@ -17,12 +17,11 @@ function loadSearchedBooks(string){
+             } else {
+                 table.html('');
+                 for(var books in data) {
+-                    book = data[books];
+-                    console.log(book.avaliability);
++                    var book = data[books];
+                     if(book.avaliability){
+-                        book.avaliability = '<a class="btn btn-success">Available</a>';
++                        book.avaliability = '<span class="btn btn-success">Available</span>';
+                     } else {
+-                        book.avaliability = '<a class="btn btn-danger">Not Available</a>';
++                        book.avaliability = '<span class="btn btn-danger">Not Available</span>';
+                     }
+                     
+                     table.append(default_tpl(book));
+@@ -52,7 +51,7 @@ function loadIssue(issueID, module_box){
+             module_box.append(default_tpl(data));
+         },
+         error: function(xhr, status, error){
+-            var err = eval("(" + xhr.responseText + ")");
++            var err = JSON.parse(xhr.responseText);
+             module_box.prepend(templates.alert_box( {type: 'danger', message: err.error.message} ));
+         },
+         beforeSend : function(){
+@@ -78,7 +77,7 @@ function loadStudent(studentID, module_box){
+             module_box.append(default_tpl(data));
+         },
+         error: function(xhr, status, error){
+-            var err = eval("(" + xhr.responseText + ")");
++            var err = JSON.parse(xhr.responseText);
+             module_box.prepend(templates.alert_box( {type: 'danger', message: err.error.message} ));
+         },
+         beforeSend : function(){
+@@ -92,7 +91,7 @@ function loadStudent(studentID, module_box){
+ 
+ function showFormModule(formid){
+     var form = $('body').find("#" + formid),
+-        module = form.parents('.module');
++        module = form.parents('.module'),
+         parent_div = module.parents('.content');
+ 
+     parent_div.children(".module").hide();
+@@ -108,7 +107,7 @@ $(document).ready(function(){
+     });
+ 
+     $(".homepage-form-submit").click(function() {
+-        var form = $(this).parents('form')
++        var form = $(this).parents('form'),
+             mode = form.attr('id');
+ 
+         mode = mode.substring(4, mode.length - 4);
+@@ -122,7 +121,7 @@ $(document).ready(function(){
+ 
+             case 'issue' :
+                 var searched_book = form.find('input').val(),
+-                    module_box = form.parents('.module').find('#module-body-results');
++                    module_box = form.parents('.module').find('.module-body-results');
+ 
+                 if(searched_book != '')
+                     loadIssue(searched_book, module_box);
+@@ -130,7 +129,7 @@ $(document).ready(function(){
+ 
+             case 'student' :
+                 var searched_student = form.find('input').val(),
+-                    module_box = form.parents('.module').find('#module-body-results');
++                    module_box = form.parents('.module').find('.module-body-results');
+ 
+                 if(searched_student != '')
+                     loadStudent(searched_student, module_box);
+diff --git a/public/static/custom/js/script.searchbook.js b/public/static/custom/js/script.searchbook.js
+index 6789ee7..fcc585a 100644
+--- a/public/static/custom/js/script.searchbook.js
++++ b/public/static/custom/js/script.searchbook.js
+@@ -17,12 +17,12 @@ function loadResults(string){
+             } else {
+                 table.html('');
+                 for(var books in data) {
+-                    book = data[books];
++                    var book = data[books];
+ 
+                     if(book.avaliability){
+-                        book.avaliability = '<a class="btn btn-success">Available</a>';
++                        book.avaliability = '<span class="btn btn-success">Available</span>';
+                     } else {
+-                        book.avaliability = '<a class="btn btn-danger">Not Available</a>';
++                        book.avaliability = '<span class="btn btn-danger">Not Available</span>';
+                     }
+                     
+                     table.append(default_tpl(book));
+diff --git a/public/static/custom/js/script.student-approval.js b/public/static/custom/js/script.student-approval.js
+index bab75bc..22a2c3e 100644
+--- a/public/static/custom/js/script.student-approval.js
++++ b/public/static/custom/js/script.student-approval.js
+@@ -80,7 +80,7 @@ $(document).ready(function(){
+ 
+     $(document).on("click",".student-status",function(){
+         var selectedRow = $(this).parents('tr'),
+-            studentID = selectedRow.data('student-id')
++            studentID = selectedRow.data('student-id'),
+             flag = $(this).data('status');
+         
+         console.log(studentID);
